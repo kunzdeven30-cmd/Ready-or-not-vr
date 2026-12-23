@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ready or Not VR – Raum-Clearing</title>
-<meta name="claude:search" content="Browser-Prototyp eines taktischen Raum-Clearing-Shooters im Stil von Ready or Not. Tür öffnen, Zimmer räumen, Verdächtige neutralisieren, Zivilisten schonen. Läuft am Desktop und in WebXR-VR-Headsets mit prozeduralen PBR-Materialien, Umgebungsreflexionen, Schatten und Taschenlampe.">
+<meta name="claude:search" content="Browser-Prototyp eines taktischen Raum-Clearing-Shooters im Stil von Ready or Not. Tür öffnen, Zimmer räumen, Verdächtige neutralisieren, Zivilisten schonen. Ich-Perspektive mit sichtbaren Armen, Armbewegung zum Fortbewegen in VR, Desktop-Steuerung mit WASD. Läuft in WebXR-Headsets und im Browser.">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--gold:#f2d28a;--line:#c9a34a}
 html,body{margin:0;height:100%;overflow:hidden;background:#050607;color:#e8e8e8;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -28,7 +28,7 @@ canvas{display:block}
 <button id="btnDesk">Am Desktop spielen</button>
 <button id="btnVR" hidden>VR starten</button>
 <p id="err"></p>
-<small>Desktop: WASD gehen, Maus zielen, Linksklick schießen, R nachladen, E Tür öffnen/schließen, Esc gibt die Maus frei (Klick nimmt sie zurück).<br>VR: Rechter Trigger schießen, rechter Griff nachladen, linker Griff Tür öffnen/schließen. Im Raum herumlaufen.</small>
+<small>Desktop: WASD gehen, Maus zielen, Linksklick schießen, R nachladen, E Tür öffnen/schließen, Esc gibt die Maus frei.<br>VR: Rechter Trigger schießen, rechte A-Taste nachladen, linke X-Taste Tür öffnen/schließen. Bewegung: Griff-Taste (Grip) an einer Wand oder dem Boden halten und den Körper daran entlang ziehen. Beim Loslassen fliegst du weiter.</small>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -64,7 +64,7 @@ rig.position.set(0, 0, 3.2);
 rig.add(camera);
 scene.add(rig);
 
-// Umgebungskarte für Reflexionen: dunkler warmer Raum, Deckenlicht, kaltes Fenster
+// Umgebungskarte für Reflexionen
 const pmrem = new THREE.PMREMGenerator(renderer);
 const envS = new THREE.Scene();
 envS.add(new THREE.Mesh(new THREE.BoxGeometry(24, 12, 24),
@@ -84,7 +84,7 @@ envS.add(winL);
 const ENV = pmrem.fromScene(envS, 0.02).texture;
 const std = p => new THREE.MeshStandardMaterial(Object.assign({envMap: ENV, envMapIntensity: 0.5}, p));
 
-// Prozedurale Materialien: tileable Value-Noise, daraus Albedo und echte Normal-Map
+// Prozedurale Materialien
 function fbm(N, base, oct) {
   const out = new Float32Array(N * N);
   let amp = 1, tot = 0;
@@ -168,6 +168,7 @@ const M = {
   pantsSus: surf({N: 128, col: [38, 38, 42], contrast: 0.25, bump: 5, rough: 0.95}),
   shirtCiv: surf({N: 128, col: [52, 112, 160], contrast: 0.25, bump: 5, rough: 0.95}),
   pantsCiv: surf({N: 128, col: [70, 66, 58], contrast: 0.25, bump: 5, rough: 0.95}),
+  sleeve: std({color: 0x2a2e33, roughness: 0.9}),
   trim: std({color: 0xc8c4b8, roughness: 0.6}),
   dark: std({color: 0x1b1d20, roughness: 0.5, metalness: 0.4}),
   plastic: std({color: 0xd8d6cf, roughness: 0.5}),
@@ -198,17 +199,14 @@ box(0.2, 3, 12, M.wall, 5, 1.5, -2);
 box(4.4, 3, 0.2, M.wall, -2.8, 1.5, -2);
 box(4.4, 3, 0.2, M.wall, 2.8, 1.5, -2);
 box(1.2, 0.8, 0.2, M.wall, 0, 2.6, -2);
-// Sockelleisten und Türrahmen
 box(0.04, 0.12, 12, M.trim, -4.88, 0.06, -2, false);
 box(0.04, 0.12, 12, M.trim, 4.88, 0.06, -2, false);
 box(10, 0.12, 0.04, M.trim, 0, 0.06, 3.88, false);
 box(10, 0.12, 0.04, M.trim, 0, 0.06, -7.88, false);
 box(0.08, 2.2, 0.24, M.trim, -0.64, 1.1, -2, false);
 box(0.08, 2.2, 0.24, M.trim, 0.64, 1.1, -2, false);
-// Schalter und Steckdosen
 box(0.02, 0.12, 0.08, M.plastic, -4.9, 1.1, 2.6, false);
 box(0.02, 0.1, 0.07, M.plastic, 4.9, 0.4, -4, false);
-// Möbel hinten
 box(1.6, 0.05, 0.9, M.wood, -2.6, 0.78, -5.5);
 [[-3.3, -6], [-1.9, -6], [-3.3, -5], [-1.9, -5]].forEach(([x, z]) => box(0.06, 0.76, 0.06, M.dark, x, 0.38, z, false));
 const bottle = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.25, 14), M.bottle);
@@ -219,12 +217,11 @@ box(2.2, 0.45, 0.9, M.fabric, 3.1, 0.25, -6.6);
 box(2.2, 0.5, 0.25, M.fabric, 3.1, 0.7, -7.0);
 box(3, 0.9, 0.7, M.dark, 3.5, 0.45, -7.6);
 box(1.3, 0.75, 0.06, M.tv, 0, 1.5, -7.87, false);
-// Möbel vorne
 box(0.8, 0.8, 0.8, M.wood, -3.6, 0.4, 1.5);
 box(0.7, 0.7, 0.7, M.wood, -2.8, 0.35, 2.5);
 box(1.8, 0.9, 0.6, M.dark, 3.6, 0.45, 2.2);
 
-// Deckenlampen
+// Lampen
 box(0.5, 0.04, 0.5, M.lamp, 0, 2.9, 1, false);
 box(0.5, 0.04, 0.5, M.lamp, 0, 2.9, -5, false);
 const lampF = new THREE.PointLight(0xffe2b8, 1.6, 10, 2);
@@ -270,7 +267,7 @@ door.pivot.add(panel);
 solids.push(panel);
 function toggleDoor() { door.open = !door.open; }
 
-// Taschenlampe und Mündungslicht
+// Taschenlampe, Mündungslicht
 const flash = new THREE.SpotLight(0xfff1d8, 2.2, 22, Math.PI / 7, 0.45, 1.5);
 flash.castShadow = true;
 flash.shadow.mapSize.set(2048, 2048);
@@ -453,21 +450,71 @@ function resetRound() {
   humans.forEach(spawn);
 }
 
-// Controller (VR)
+// Controller mit Händen und Unterarmen (Ich-Perspektive)
 const isLeft = c => c.userData.hand === 'left';
 const ctrls = [0, 1].map(i => {
   const c = renderer.xr.getController(i);
   c.userData.gun = makeGun();
   c.add(c.userData.gun);
+  const hand = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.05, 0.12), M.skin);
+  hand.position.set(0, -0.01, 0.07);
+  const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.5, 12), M.sleeve);
+  arm.rotation.x = Math.PI / 2;
+  arm.position.set(0, -0.03, 0.32);
+  c.add(hand, arm);
   c.addEventListener('connected', e => {
     c.userData.hand = e.data.handedness;
+    c.userData.gp = e.data.gamepad;
     c.userData.gun.visible = e.data.handedness !== 'left';
   });
   c.addEventListener('selectstart', () => { if (!isLeft(c)) fire(c); });
-  c.addEventListener('squeezestart', () => { if (isLeft(c)) toggleDoor(); else reload(); });
   scene.add(c);
   return c;
 });
+
+// Gorilla-artige Armbewegung (eigene Umsetzung): Griff an Fläche halten, Körper daran ziehen, Schwung beim Loslassen
+const grab = [null, null];
+const prevP = [new THREE.Vector3(), new THREE.Vector3()];
+const handV = [new THREE.Vector3(), new THREE.Vector3()];
+const swing = new THREE.Vector3();
+const _p = new THREE.Vector3(), _d = new THREE.Vector3();
+const DIRS = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].map(a => new THREE.Vector3(a[0], a[1], a[2]));
+function touchPoint(p) {
+  for (const d of DIRS) {
+    ray.set(p, d);
+    const h = ray.intersectObjects(solids, false).find(x => !x.object.userData.human);
+    if (h && h.distance < 0.13) return h.point.clone();
+  }
+  return null;
+}
+function updateGorilla(dt) {
+  let sx = 0, sz = 0, n = 0;
+  ctrls.forEach((c, i) => {
+    c.getWorldPosition(_p);
+    if (dt > 0) handV[i].lerp(_d.copy(_p).sub(prevP[i]).divideScalar(dt), 0.5);
+    prevP[i].copy(_p);
+    const gp = c.userData.gp;
+    const gripDown = !!(gp && gp.buttons && gp.buttons[1] && gp.buttons[1].pressed);
+    if (gripDown) {
+      if (!grab[i]) {
+        const tp = touchPoint(_p);
+        if (tp) { grab[i] = tp; swing.set(0, 0, 0); }
+      }
+      if (grab[i]) { sx += grab[i].x - _p.x; sz += grab[i].z - _p.z; n++; }
+    } else if (grab[i]) {
+      grab[i] = null;
+      swing.copy(handV[i]).multiplyScalar(-1.1);
+      swing.y = 0;
+      if (swing.length() > 4) swing.setLength(4);
+    }
+  });
+  if (n > 0) {
+    tryMove(rig.position.x + sx / n, rig.position.z + sz / n);
+  } else if (swing.lengthSq() > 0.0004) {
+    tryMove(rig.position.x + swing.x * dt, rig.position.z + swing.z * dt);
+    swing.multiplyScalar(Math.exp(-dt * 3));
+  }
+}
 
 // Eingabe Desktop
 const keys = {};
@@ -509,11 +556,17 @@ function update(dt) {
   if (xr) {
     const h = ctrls.find(c => !isLeft(c)) || ctrls[0];
     if (flash.parent !== h) h.add(flash);
-  } else if (flash.parent !== camera) {
-    camera.add(flash);
-  }
-  rig.rotation.y = yaw;
-  if (!xr) {
+    // Tasten per Gamepad-Polling: A (rechts) nachladen, X (links) Tür
+    ctrls.forEach(c => {
+      const b = c.userData.gp && c.userData.gp.buttons;
+      if (!b || !b[4]) return;
+      const down = b[4].pressed;
+      if (down && !c.userData.btn4) { if (isLeft(c)) toggleDoor(); else reload(); }
+      c.userData.btn4 = down;
+    });
+    updateGorilla(dt);
+  } else {
+    if (flash.parent !== camera) camera.add(flash);
     camera.rotation.x = pitch;
     let f = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0);
     let s = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
@@ -528,6 +581,7 @@ function update(dt) {
     camera.position.y = 1.65 + (moving ? Math.sin(bobT) * 0.022 : 0) + Math.sin(t * 1.3) * 0.004;
     gunView.position.y = -0.2 + (moving ? Math.sin(bobT) * 0.008 : 0);
   }
+  rig.rotation.y = yaw;
   if (reloading) { reloadT -= dt; if (reloadT <= 0) { reloading = false; ammo = MAG; } }
   cooldown = Math.max(0, cooldown - dt);
   kick = Math.max(0, kick - dt * 8);
